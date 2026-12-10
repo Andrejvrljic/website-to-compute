@@ -1,4 +1,4 @@
-// Durable Object „Room“: die gemeinsame Lobby (eine Instanz für alle).
+// Durable Object „Room“: eine Klasse = ein Raum = eine Instanz.
 // Leitet Positionen, Outfits, Emotes und Chat in Echtzeit an alle im Raum weiter.
 // Nutzt die WebSocket-Hibernation-API: Ist niemand aktiv, schläft das Objekt und kostet nichts.
 import { DurableObject } from 'cloudflare:workers';
@@ -21,12 +21,12 @@ export class Room extends DurableObject {
     if (!id || !room) return new Response('Fehlende Angaben', { status: 400 });
     const pair = new WebSocketPair(), [client, server] = Object.values(pair);
     // Derselbe Spieler auf einem zweiten Gerät/Tab: alte Verbindung beenden
-    for (const old of this.ctx.getWebSockets(id)) { try { old.send(JSON.stringify({ t: 'err', code: 'replaced', msg: 'Du hast dich auf einem anderen Gerät angemeldet.' })); old.close(4001, 'replaced'); } catch (_) {} }
+    for (const old of this.ctx.getWebSockets(id)) { try { old.send(JSON.stringify({ t: 'err', code: 'replaced', msg: 'Du bist in einem anderen Tab oder einer anderen Klasse online gegangen.' })); old.close(4001, 'replaced'); } catch (_) {} }
     this.ctx.acceptWebSocket(server, [id]);
     const others = this.open().filter((w) => w !== server && this.att(w).id !== id);
     const max = +this.env.MAX_PLAYERS || 40;
     if (others.length >= max) {
-      server.send(JSON.stringify({ t: 'err', code: 'full', msg: `Die Stadt ist gerade voll (max. ${max} Spieler online). Versuch es gleich nochmal.` }));
+      server.send(JSON.stringify({ t: 'err', code: 'full', msg: `Deine Klasse ist voll (max. ${max} Spieler gleichzeitig).` }));
       server.close(4002, 'full');
       return new Response(null, { status: 101, webSocket: client });
     }

@@ -1,20 +1,20 @@
 // Nice City – Multiplayer-Server (Cloudflare Worker)
-// Alle Spieler sind in einer gemeinsamen Lobby (LOBBY in wrangler.toml).
+// Jede Klasse ist ein eigener Raum. Beitreten nur mit dem Klassennamen; der Spielername kommt aus dem Spiel.
+// Jedes Gerät erzeugt pro Spielerprofil einen geheimen Schlüssel (64 Hex-Zeichen) – er ist zugleich das Anmelde-Token.
 // Routen:
-//   POST /api/login        {name, pin}        → {token, player}
+//   POST /api/join         {room, name, key}  → {token, player}   (legt das Konto an oder aktualisiert Klasse/Name)
 //   GET  /api/me                              → {player}
 //   GET  /api/save                            → {data, updated_at} | {data:null}
 //   PUT  /api/save         {data}             → {updated_at}
-//   GET  /api/board                           → Rangliste aller Spieler
+//   GET  /api/board                           → Rangliste der eigenen Klasse
 //   GET  /api/health
-//   GET  /ws?token=…       WebSocket → Durable Object der Lobby (Echtzeit)
+//   GET  /ws?token=…       WebSocket → Durable Object der Klasse (Echtzeit)
 // Alles andere: statische Dateien des Spiels (siehe [assets] in wrangler.toml).
 import { Room } from './room.js';
-import { now, cleanRoom, cleanName, randHex, sha256, pinHash, sameHex, json, fail, readJson } from './util.js';
+import { now, cleanRoom, cleanName, sha256, json, fail, readJson } from './util.js';
 export { Room };
 
 const SAVE_MAX = 400 * 1024;          // max. Größe eines Spielstands
-const LOCK_MS = 10 * 60 * 1000;       // Sperre nach 5 falschen PINs
 
 function corsHeaders(env, origin) {
   const allowed = String(env.ALLOWED_ORIGINS || '*').split(',').map((s) => s.trim()).filter(Boolean);
@@ -46,7 +46,7 @@ export default {
 async function api(req, env, url, ctx) {
   const p = url.pathname.replace(/\/+$/, ''), m = req.method;
   if (p === '/api/health') return json({ ok: true, t: now() });
-  if (p === '/api/login' && m === 'POST') return login(req, env);
+  if (p === '/api/join' && m === 'POST') return join(req, env);
   const me = await auth(req, env, url, ctx);
   if (!me) return fail(401, 'auth', 'Bitte neu anmelden.');
   if (p === '/api/me' && m === 'GET') return json({ player: pub(me) });
@@ -67,47 +67,34 @@ async function api(req, env, url, ctx) {
     return json({ updated_at: t });
   }
   if (p === '/api/board' && m === 'GET') {
-    const { results } = await env.DB.prepare('SELECT id, name, missions, money, last_seen FROM players WHERE room = ? ORDER BY missions DESC, money DESC, name LIMIT 60').bind(lobby(env)).all();
-    return json({ room: lobby(env), players: results });
+    const { results } = await env.DB.prepare('SELECT id, name, missions, money, last_seen FROM players WHERE room = ? ORDER BY missions DESC, money DESC, name LIMIT 60').bind(me.room).all();
+    return json({ room: me.room, players: results });
   }
   return fail(404, 'route', 'Unbekannte Adresse.');
 }
 
 const pub = (p) => ({ id: p.id, name: p.name, room: p.room });
-// Es gibt nur eine gemeinsame Lobby (Name in wrangler.toml: LOBBY)
-const lobby = (env) => cleanRoom(env.LOBBY) || 'WELT';
 
-async function login(req, env) {
+async function join(req, env) {
   const b = await readJson(req, 2048);
-  const room = lobby(env), name = cleanName(b.name), pin = String(b.pin || '');   // alle in derselben Lobby
-  if (!name) return fail(400, 'name', 'Name: 2–20 Zeichen (Buchstaben, Ziffern, Leerzeichen).');
-  if (!/^\d{4,8}$/.test(pin)) return fail(400, 'pin', 'Die PIN muss aus 4 bis 8 Ziffern bestehen.');
-  const key = name.toLowerCase(), t = now();
-  let p = await env.DB.prepare('SELECT * FROM players WHERE room = ? AND name_key = ?').bind(room, key).first();
-  let created = false;
-  if (!p) {
-    const salt = randHex(16), id = crypto.randomUUID();
-    const r = await env.DB.prepare('INSERT INTO players (id, room, name, name_key, pin_hash, pin_salt, created_at, last_seen) VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(room, name_key) DO NOTHING')
-      .bind(id, room, name, key, await pinHash(pin, salt), salt, t, t).run();
-    created = r.meta.changes > 0;
-    p = await env.DB.prepare('SELECT * FROM players WHERE room = ? AND name_key = ?').bind(room, key).first();
+  const room = cleanRoom(b.room), name = cleanName(b.name), key = String(b.key || '');
+  if (!room) return fail(400, 'room', 'Klasse: 2–24 Buchstaben oder Ziffern (z. B. 8b oder Q1 Bio).');
+  if (!name) return fail(400, 'name', 'Dein Spielername passt nicht (1–20 Zeichen: Buchstaben, Ziffern, Leerzeichen). Starte das Spiel mit einem anderen Namen.');
+  if (!/^[0-9a-f]{64}$/.test(key)) return fail(400, 'key', 'Ungültiger Geräteschlüssel – bitte die Seite neu laden.');
+  const kh = await sha256(key), t = now();
+  let p = await env.DB.prepare('SELECT * FROM players WHERE dev_hash = ?').bind(kh).first();
+  if (p) {
+    await env.DB.prepare('UPDATE players SET room = ?, name = ?, last_seen = ? WHERE id = ?').bind(room, name, t, p.id).run();
+    p = { ...p, room, name };
+  } else {
+    const id = crypto.randomUUID();
+    // name_key = id: Namen dürfen in einer Klasse doppelt vorkommen (zwei „Max“ stören sich nicht)
+    await env.DB.prepare("INSERT INTO players (id, room, name, name_key, pin_hash, pin_salt, dev_hash, created_at, last_seen) VALUES (?, ?, ?, ?, '-', '-', ?, ?, ?)")
+      .bind(id, room, name, id, kh, t, t).run();
+    p = { id, room, name };
   }
-  if (!created) {
-    if (p.locked_until > t) return fail(429, 'locked', `Zu viele falsche PINs. Bitte in ${Math.ceil((p.locked_until - t) / 60000)} Minuten nochmal versuchen.`);
-    if (!sameHex(await pinHash(pin, p.pin_salt), p.pin_hash)) {
-      const fails = p.fails + 1, lock = fails >= 5;
-      await env.DB.prepare('UPDATE players SET fails = ?, locked_until = ? WHERE id = ?').bind(lock ? 0 : fails, lock ? t + LOCK_MS : 0, p.id).run();
-      return fail(401, 'pin', `Falsche PIN. Den Namen „${p.name}“ gibt es schon – wenn du das nicht bist, wähle einen anderen Namen.`);
-    }
-  }
-  const token = randHex(32);
-  await env.DB.batch([
-    env.DB.prepare('UPDATE players SET fails = 0, locked_until = 0, last_seen = ? WHERE id = ?').bind(t, p.id),
-    env.DB.prepare('INSERT INTO sessions (token_hash, player_id, created_at, last_used) VALUES (?, ?, ?, ?)').bind(await sha256(token), p.id, t, t),
-    // höchstens 10 Anmeldungen (Geräte) pro Spieler behalten
-    env.DB.prepare('DELETE FROM sessions WHERE player_id = ? AND token_hash NOT IN (SELECT token_hash FROM sessions WHERE player_id = ? ORDER BY last_used DESC LIMIT 10)').bind(p.id, p.id),
-  ]);
-  return json({ token, player: pub(p), created });
+  await env.DB.prepare('INSERT INTO sessions (token_hash, player_id, created_at, last_used) VALUES (?, ?, ?, ?) ON CONFLICT(token_hash) DO UPDATE SET last_used = excluded.last_used').bind(kh, p.id, t, t).run();
+  return json({ token: key, player: pub(p) });
 }
 
 async function auth(req, env, url, ctx) {
@@ -129,7 +116,7 @@ async function websocket(req, env, url) {
   if ((req.headers.get('Upgrade') || '').toLowerCase() !== 'websocket') return new Response('WebSocket erwartet', { status: 426 });
   const me = await auth(req, env, url, null);
   if (!me) return new Response('Bitte neu anmelden', { status: 401 });
-  const room = lobby(env);   // alle in dieselbe Lobby, auch ältere Konten aus Raumcode-Zeiten
+  const room = me.room;
   const stub = env.ROOMS.get(env.ROOMS.idFromName(room), { locationHint: 'weur' });
   const h = new Headers(req.headers);
   h.set('X-Player-Id', me.id); h.set('X-Player-Name', encodeURIComponent(me.name)); h.set('X-Room', room);

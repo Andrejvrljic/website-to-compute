@@ -340,10 +340,15 @@ Das Spiel wurde zusätzlich als Claude-Artefakt veröffentlicht, Slug `bfc97882-
   - Offline-Betrieb über `file://`
 - `window.NICECITY.mp` für Tests: `login(room, name, pin)`, `send`, `remotes`, `chat`, `state`, `uploadSave`.
 
-## 5zg. Neu in v59: eine gemeinsame Lobby
-- Kein Raumcode mehr: Login nur mit Name + PIN. Der Server setzt alle in die Lobby `LOBBY` (wrangler.toml, Standard `WELT`). Das gilt auch für Konten aus v58, deren Spalte `room` wurde von Migration `0002_eine_lobby.sql` auf `WELT` gesetzt.
-- Rangliste über alle Spieler der Lobby, `MAX_PLAYERS` = 60.
-- Neue und weiterspielende Spieler starten 1,5–4,5 m versetzt (`spreadStart()` in `main.js`), damit niemand exakt in einer anderen Figur steht.
+## 5zg. Neu in v59: Beitreten nur mit dem Klassennamen
+- Kein Name-/PIN-Formular mehr: Im 🌐-Fenster steht nur das Feld **Klasse**. Jede Klasse ist ein eigener Raum (Durable Object pro Klasse), mit eigener Rangliste.
+- Normalisierung (`cleanRoom` in `cloudflare/src/util.js`): Großschreibung; Leerzeichen, Punkte und Bindestriche fallen weg (`8 b` = `8B`).
+- Name = Spielerprofil vom Startbildschirm. Pro Profil erzeugt das Gerät einen geheimen 64-Hex-Schlüssel (`cfg.keys` in localStorage `niceCity.mp`). Er ist zugleich das Token (`POST /api/join {room, name, key}`).
+  - Server: `players.dev_hash`, Migration `0002_klassen.sql`.
+  - Doppelte Namen in einer Klasse sind erlaubt (`name_key = id`).
+  - Alte PIN-Konten aus v58 werden vom Client verworfen (`account.v !== 2`).
+- Folge: Ein Spielstand zieht nicht mehr per Login aufs andere iPad mit. Dafür gibt es weiter den Spielstand-Code.
+- Neue und weiterspielende Spieler starten 1,5–4,5 m versetzt (`spreadStart()` in `main.js`). `v28test` G prüft deshalb nicht mehr die exakte Garagen-Position.
 
 ## 6. Inhalte (Stand v57)
 
