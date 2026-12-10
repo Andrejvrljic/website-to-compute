@@ -1,0 +1,39 @@
+# Nice City – Multiplayer-Server (Cloudflare Workers)
+#  - liefert das fertige Spiel aus (../miami/dist)
+#  - /api/*  → Konten, Cloud-Spielstand, Klassen-Rangliste (D1-Datenbank)
+#  - /ws     → Echtzeit-Multiplayer pro Raum/Klassencode (Durable Object „Room“)
+name = "nice-city"
+main = "src/worker.js"
+compatibility_date = "2025-11-01"
+
+# Statische Dateien des Spiels. Existiert eine Datei, wird sie direkt ausgeliefert,
+# sonst läuft der Worker (also für /api/* und /ws).
+[assets]
+directory = "../miami/dist"
+
+# D1-Datenbank. database_id setzt der GitHub-Workflow automatisch (scripts/ensure-d1.mjs).
+# Für lokales Testen (wrangler dev) ist der Platzhalter egal.
+[[d1_databases]]
+binding = "DB"
+database_name = "nice-city-db"
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "migrations"
+
+[[durable_objects.bindings]]
+name = "ROOMS"
+class_name = "Room"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Room"]
+
+[vars]
+# Höchstzahl Spieler pro Raum
+MAX_PLAYERS = "40"
+# Chat ein/aus ("1"/"0")
+CHAT_ENABLED = "1"
+# Erlaubte Herkünfte für die API (z. B. Netlify-Adresse), "*" = alle
+ALLOWED_ORIGINS = "*"
+
+[observability]
+enabled = true
