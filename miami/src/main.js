@@ -650,6 +650,15 @@ function nameTyped() {
   w.textContent = close ? `Bist du vielleicht „${close.name}“? Dann tippe oben auf deinen Namen – sonst startest du ganz von vorn.` : '';
   w.classList.toggle('on', !!close);
 }
+// Startpunkt ein paar Meter streuen: Im Multiplayer starten sonst alle exakt auf demselben Fleck und stecken ineinander
+function spreadStart() {
+  const p = E.state.player; if (p.inVeh || I.current()) return;
+  for (let k = 0; k < 8; k++) {
+    const a = Math.random() * Math.PI * 2, d = 1.5 + Math.random() * 3, x = p.x + Math.cos(a) * d, z = p.z + Math.sin(a) * d;
+    const r = W.resolveCircle(x, z, 0.45, 0), t = W.terrainAt(r.x, r.z);
+    if (Math.hypot(r.x - x, r.z - z) < 0.05 && t !== W.T.DEEP && t !== W.T.ROAD) { p.x = r.x; p.z = r.z; p.g.position.set(p.x, p.y, p.z); return; }
+  }
+}
 // nach dem Laden eines Spielstands (Profilwechsel oder Cloud-Spielstand) alle Systeme auffrischen
 function profileLoaded() {
   GN.onProfileLoaded();
@@ -667,6 +676,7 @@ function startAs(name) {
   const known = M.loadProfile(name);
   profileLoaded();
   if (known) { GA.placePlayer(); camYaw = GA.START.rot; }   // Weiterspielen beginnt vor der eigenen Garage
+  spreadStart();
   refreshWeapons();
   $('pname').blur();
   MP.onProfile(name);
