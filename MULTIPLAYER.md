@@ -3,8 +3,9 @@
 Seit Version 58 können mehrere Spielerinnen und Spieler gleichzeitig in derselben Stadt unterwegs sein.
 
 - **Mitspieler sehen:** zu Fuß mit ihrem Outfit oder im Auto bzw. Boot, mit Namensschild, Fahndungssternen und Punkt auf der Minimap und der großen Karte.
-- **Klassenchat:** mit Schnellnachrichten und Emotes (👋 💃 😂 👍 ❤️ 😎). Nachrichten erscheinen als Sprechblase über der Figur.
-- **Rangliste pro Raum:** Missionen und Geld.
+- **Eine gemeinsame Lobby:** Es gibt keinen Raumcode. Wer online geht, ist mit allen anderen in derselben Stadt.
+- **Chat:** mit Schnellnachrichten und Emotes (👋 💃 😂 👍 ❤️ 😎). Nachrichten erscheinen als Sprechblase über der Figur.
+- **Rangliste aller Spieler:** Missionen und Geld.
 - **Cloud-Spielstand:** mit Name + PIN auf jedem iPad weiterspielen.
 
 Ohne Anmeldung läuft das Spiel wie bisher komplett offline.
@@ -17,7 +18,7 @@ miami/            das Spiel (unverändert offline spielbar)
 cloudflare/       Server
   wrangler.toml   Konfiguration: Worker + Durable Object + D1 + statische Dateien (../miami/dist)
   src/worker.js   /api/* (Login, Spielstand, Rangliste) und /ws (WebSocket → Raum)
-  src/room.js     Durable Object „Room“: ein Objekt pro Raumcode, verteilt Positionen und Chat in Echtzeit
+  src/room.js     Durable Object „Room“: die gemeinsame Lobby, verteilt Positionen und Chat in Echtzeit
   src/util.js     Prüfungen, PIN-Hash, Chatfilter
   migrations/     D1-Tabellen: players, sessions, saves, chat
   scripts/ensure-d1.mjs   legt die Datenbank beim ersten Deploy automatisch an
@@ -62,19 +63,20 @@ Die API erlaubt standardmäßig Aufrufe von jeder Herkunft. Einschränken kannst
 
 ## So spielt die Klasse
 
-1. Die Lehrkraft denkt sich einen **Raumcode** aus, z. B. `8B-BIO`. Es gibt keine Verwaltung: Wer den Code kennt, ist im Raum.
-2. Alle öffnen den Link und starten mit ihrem Vornamen wie gewohnt. Dann tippen sie auf **🌐** (links unter ☰) oder gehen über *Pause → 🌐 Multiplayer* und geben ein:
-   - den Raumcode
+1. Alle öffnen den Link und starten mit ihrem Vornamen wie gewohnt.
+2. Dann tippen sie auf **🌐** (links unter ☰) oder gehen über *Pause → 🌐 Multiplayer* und geben ein:
    - ihren Namen
    - eine selbst gewählte PIN mit 4–8 Ziffern
+
+   Es gibt **keinen Raumcode**: Alle landen in derselben Lobby (Name `LOBBY` in `wrangler.toml`). Neue Spieler starten ein paar Meter versetzt, damit niemand in einer anderen Figur steckt.
 3. Ab dann verbindet sich das Profil auf diesem iPad automatisch.
 4. **Auf einem anderen iPad:** gleiche Daten eingeben. Der Cloud-Spielstand wird übernommen. Gibt es auf beiden Geräten unterschiedlichen Fortschritt, fragt das Spiel, welcher gelten soll.
 5. Tastatur: **T** öffnet den Chat.
 
 Regeln, die der Server durchsetzt:
 
-- Ein Name ist pro Raum eindeutig. Wer die PIN 5-mal falsch eingibt, ist für 10 Minuten gesperrt.
-- Höchstens 40 Personen pro Raum (`MAX_PLAYERS`).
+- Ein Name ist eindeutig. Wer die PIN 5-mal falsch eingibt, ist für 10 Minuten gesperrt.
+- Höchstens 60 Personen gleichzeitig online (`MAX_PLAYERS`). Mehr ginge, aber jede Position muss an alle anderen verteilt werden, die Last wächst also mit der Spielerzahl im Quadrat.
 - Höchstens eine Chatnachricht alle 1,5 s, maximal 140 Zeichen, mit Schimpfwortfilter.
 - Den Chat kannst du mit `CHAT_ENABLED = "0"` komplett abschalten.
 
@@ -98,6 +100,7 @@ npx wrangler dev          # → http://127.0.0.1:8787 (Spiel + Server, lokale Da
 
   Das liegt bei Cloudflare (US-Anbieter; Datenbank und Räume mit Standort-Hinweis Westeuropa, aber keine garantierte EU-Speicherung). Deshalb nur **Vornamen oder Spitznamen** verwenden und die Nutzung vorab mit der Schule bzw. dem Datenschutzbeauftragten klären.
 - **Chat:** Der Wortfilter ist einfach und leicht zu umgehen. In einer Klasse würde ich den Chat erst freigeben, wenn Regeln besprochen sind. Sonst `CHAT_ENABLED = "0"` setzen, dann bleiben Emotes und Namensschilder. Ein Moderations- oder Löschwerkzeug für Lehrkräfte gibt es noch nicht. Den Verlauf siehst du im Cloudflare-Dashboard unter D1 → `chat`.
+- **Eine Lobby für alle:** Wer den Link hat, trifft auf alle anderen, auch auf Fremde, falls der Link weitergegeben wird. Für den Einsatz in mehreren Klassen wären getrennte Räume wieder sinnvoll; der Server kann das noch (Spalte `room`), es wird nur nicht mehr abgefragt.
 - **PIN-Sicherheit:** 4 Ziffern sind schwach. Die Sperre nach 5 Fehlversuchen schützt nur vor simplem Durchprobieren. Für ein Schulspiel reicht das, für echte Daten nicht.
 - **Kosten:**
   - Echtzeit-Nachrichten laufen über Durable Objects. Ein Spieler sendet höchstens 5 Positionen pro Sekunde, und nur wenn er sich bewegt.

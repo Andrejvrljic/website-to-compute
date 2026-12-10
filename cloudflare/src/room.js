@@ -1,4 +1,4 @@
-// Durable Object „Room“: ein Raum (Klassencode) = eine Instanz.
+// Durable Object „Room“: die gemeinsame Lobby (eine Instanz für alle).
 // Leitet Positionen, Outfits, Emotes und Chat in Echtzeit an alle im Raum weiter.
 // Nutzt die WebSocket-Hibernation-API: Ist niemand aktiv, schläft das Objekt und kostet nichts.
 import { DurableObject } from 'cloudflare:workers';
@@ -26,7 +26,7 @@ export class Room extends DurableObject {
     const others = this.open().filter((w) => w !== server && this.att(w).id !== id);
     const max = +this.env.MAX_PLAYERS || 40;
     if (others.length >= max) {
-      server.send(JSON.stringify({ t: 'err', code: 'full', msg: `Der Raum ist voll (max. ${max} Spieler).` }));
+      server.send(JSON.stringify({ t: 'err', code: 'full', msg: `Die Stadt ist gerade voll (max. ${max} Spieler online). Versuch es gleich nochmal.` }));
       server.close(4002, 'full');
       return new Response(null, { status: 101, webSocket: client });
     }

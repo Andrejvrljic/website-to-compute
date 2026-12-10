@@ -1,12 +1,13 @@
 // Nice City – Multiplayer-Server (Cloudflare Worker)
+// Alle Spieler sind in einer gemeinsamen Lobby (LOBBY in wrangler.toml).
 // Routen:
-//   POST /api/login        {room, name, pin}  → {token, player}
+//   POST /api/login        {name, pin}        → {token, player}
 //   GET  /api/me                              → {player}
 //   GET  /api/save                            → {data, updated_at} | {data:null}
 //   PUT  /api/save         {data}             → {updated_at}
-//   GET  /api/board                           → Rangliste des eigenen Raums
+//   GET  /api/board                           → Rangliste aller Spieler
 //   GET  /api/health
-//   GET  /ws?token=…       WebSocket → Durable Object des Raums (Echtzeit)
+//   GET  /ws?token=…       WebSocket → Durable Object der Lobby (Echtzeit)
 // Alles andere: statische Dateien des Spiels (siehe [assets] in wrangler.toml).
 import { Room } from './room.js';
 import { now, cleanRoom, cleanName, randHex, sha256, pinHash, sameHex, json, fail, readJson } from './util.js';
@@ -66,18 +67,19 @@ async function api(req, env, url, ctx) {
     return json({ updated_at: t });
   }
   if (p === '/api/board' && m === 'GET') {
-    const { results } = await env.DB.prepare('SELECT id, name, missions, money, last_seen FROM players WHERE room = ? ORDER BY missions DESC, money DESC, name LIMIT 60').bind(me.room).all();
-    return json({ room: me.room, players: results });
+    const { results } = await env.DB.prepare('SELECT id, name, missions, money, last_seen FROM players WHERE room = ? ORDER BY missions DESC, money DESC, name LIMIT 60').bind(lobby(env)).all();
+    return json({ room: lobby(env), players: results });
   }
   return fail(404, 'route', 'Unbekannte Adresse.');
 }
 
 const pub = (p) => ({ id: p.id, name: p.name, room: p.room });
+// Es gibt nur eine gemeinsame Lobby (Name in wrangler.toml: LOBBY)
+const lobby = (env) => cleanRoom(env.LOBBY) || 'WELT';
 
 async function login(req, env) {
   const b = await readJson(req, 2048);
-  const room = cleanRoom(b.room), name = cleanName(b.name), pin = String(b.pin || '');
-  if (!room) return fail(400, 'room', 'Raumcode: 3–24 Zeichen, nur Buchstaben, Ziffern und Bindestrich.');
+  const room = lobby(env), name = cleanName(b.name), pin = String(b.pin || '');   // alle in derselben Lobby
   if (!name) return fail(400, 'name', 'Name: 2–20 Zeichen (Buchstaben, Ziffern, Leerzeichen).');
   if (!/^\d{4,8}$/.test(pin)) return fail(400, 'pin', 'Die PIN muss aus 4 bis 8 Ziffern bestehen.');
   const key = name.toLowerCase(), t = now();
@@ -95,7 +97,7 @@ async function login(req, env) {
     if (!sameHex(await pinHash(pin, p.pin_salt), p.pin_hash)) {
       const fails = p.fails + 1, lock = fails >= 5;
       await env.DB.prepare('UPDATE players SET fails = ?, locked_until = ? WHERE id = ?').bind(lock ? 0 : fails, lock ? t + LOCK_MS : 0, p.id).run();
-      return fail(401, 'pin', `Falsche PIN. Den Namen „${p.name}“ gibt es in Raum ${room} schon – wenn du das nicht bist, wähle einen anderen Namen.`);
+      return fail(401, 'pin', `Falsche PIN. Den Namen „${p.name}“ gibt es schon – wenn du das nicht bist, wähle einen anderen Namen.`);
     }
   }
   const token = randHex(32);
@@ -127,8 +129,9 @@ async function websocket(req, env, url) {
   if ((req.headers.get('Upgrade') || '').toLowerCase() !== 'websocket') return new Response('WebSocket erwartet', { status: 426 });
   const me = await auth(req, env, url, null);
   if (!me) return new Response('Bitte neu anmelden', { status: 401 });
-  const stub = env.ROOMS.get(env.ROOMS.idFromName(me.room), { locationHint: 'weur' });
+  const room = lobby(env);   // alle in dieselbe Lobby, auch ältere Konten aus Raumcode-Zeiten
+  const stub = env.ROOMS.get(env.ROOMS.idFromName(room), { locationHint: 'weur' });
   const h = new Headers(req.headers);
-  h.set('X-Player-Id', me.id); h.set('X-Player-Name', encodeURIComponent(me.name)); h.set('X-Room', me.room);
+  h.set('X-Player-Id', me.id); h.set('X-Player-Name', encodeURIComponent(me.name)); h.set('X-Room', room);
   return stub.fetch(new Request(req.url, { method: 'GET', headers: h }));
 }

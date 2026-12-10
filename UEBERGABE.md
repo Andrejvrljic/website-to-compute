@@ -340,6 +340,11 @@ Das Spiel wurde zusätzlich als Claude-Artefakt veröffentlicht, Slug `bfc97882-
   - Offline-Betrieb über `file://`
 - `window.NICECITY.mp` für Tests: `login(room, name, pin)`, `send`, `remotes`, `chat`, `state`, `uploadSave`.
 
+## 5zg. Neu in v59: eine gemeinsame Lobby
+- Kein Raumcode mehr: Login nur mit Name + PIN. Der Server setzt alle in die Lobby `LOBBY` (wrangler.toml, Standard `WELT`). Das gilt auch für Konten aus v58, deren Spalte `room` wurde von Migration `0002_eine_lobby.sql` auf `WELT` gesetzt.
+- Rangliste über alle Spieler der Lobby, `MAX_PLAYERS` = 60.
+- Neue und weiterspielende Spieler starten 1,5–4,5 m versetzt (`spreadStart()` in `main.js`), damit niemand exakt in einer anderen Figur steht.
+
 ## 6. Inhalte (Stand v57)
 
 - **Genetik** (8): DNA-Aufbau · Replikation · Mitose & Meiose · Mendel · Proteinbiosynthese · Epigenetik · RNA-Interferenz · Klonierung

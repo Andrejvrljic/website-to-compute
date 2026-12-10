@@ -1,7 +1,7 @@
 # Nice City – Multiplayer-Server (Cloudflare Workers)
 #  - liefert das fertige Spiel aus (../miami/dist)
 #  - /api/*  → Konten, Cloud-Spielstand, Klassen-Rangliste (D1-Datenbank)
-#  - /ws     → Echtzeit-Multiplayer pro Raum/Klassencode (Durable Object „Room“)
+#  - /ws     → Echtzeit-Multiplayer in einer gemeinsamen Lobby (Durable Object „Room“)
 name = "nice-city"
 main = "src/worker.js"
 compatibility_date = "2025-11-01"
@@ -28,8 +28,10 @@ tag = "v1"
 new_sqlite_classes = ["Room"]
 
 [vars]
-# Höchstzahl Spieler pro Raum
-MAX_PLAYERS = "40"
+# Alle Spieler landen in dieser einen Lobby
+LOBBY = "WELT"
+# Höchstzahl gleichzeitig online
+MAX_PLAYERS = "60"
 # Chat ein/aus ("1"/"0")
 CHAT_ENABLED = "1"
 # Erlaubte Herkünfte für die API (z. B. Netlify-Adresse), "*" = alle

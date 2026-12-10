@@ -1,5 +1,6 @@
 // Multiplayer: Mitspieler in Echtzeit sehen, Klassenchat, Rangliste und Cloud-Spielstand.
-// Server: Cloudflare Worker (/api, D1-Datenbank) + Durable Object pro Raum (/ws). Quellcode in ../../cloudflare.
+// Server: Cloudflare Worker (/api, D1-Datenbank) + Durable Object für die gemeinsame Lobby (/ws). Quellcode in ../../cloudflare.
+// Es gibt nur eine Lobby: Wer online geht, ist mit allen anderen in derselben Stadt.
 // Ohne Anmeldung bleibt alles wie bisher: Das Spiel läuft komplett offline.
 import * as THREE from 'three';
 import * as E from './entities.js';
@@ -21,12 +22,12 @@ const wrap = (a) => { while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI)
 const colorFor = (id) => { let h = 0; for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return COLORS[h % COLORS.length]; };
 
 let scene = null, hooks = {};
-let cfg = { server: '', acc: {} };   // acc: je lokalem Spielerprofil {token, name, room, auto}
+let cfg = { server: '', acc: {} };   // acc: je lokalem Spielerprofil {token, name, id, auto}
 try { Object.assign(cfg, JSON.parse(localStorage.getItem(LS) || '{}')); } catch (_) {}
 const saveCfg = () => { try { localStorage.setItem(LS, JSON.stringify(cfg)); } catch (_) {} };
 
 let profileKey = '';          // lokales Profil (Kleinbuchstaben)
-let account = null;           // {token, name, room, id}
+let account = null;           // {token, name, id}
 let ws = null, wsState = 'off', retryT = null, retryN = 0, pingT = null, userClosed = false;
 let myId = null, chatOn = true, syncReady = false, saveTimer = null, lastOutfit = '';
 let sendAcc = 0, idleAcc = 0, last = null, panelOpen = false, boardCache = null, boardT = 0;
@@ -59,8 +60,8 @@ async function call(path, opt = {}) {
 }
 
 // ---------- Anmelden / Verbinden ----------
-async function login(room, name, pin) {
-  const r = await call('/api/login', { method: 'POST', body: { room, name, pin } });
+async function login(name, pin) {
+  const r = await call('/api/login', { method: 'POST', body: { name, pin } });
   account = { token: r.token, name: r.player.name, room: r.player.room, id: r.player.id, auto: true };
   cfg.acc[profileKey] = account; saveCfg();
   await cloudSyncOnLogin();
@@ -125,7 +126,7 @@ function onMessage(m) {
       chatLines.length = 0;
       for (const c of m.chat || []) chatLines.push({ name: c.name, m: c.m, ts: c.ts, mine: c.id === myId, old: true });
       setState('online'); renderChat();
-      UI.toast(`🌐 Online in Raum ${m.room} · ${remotes.size ? remotes.size + ' weitere Spieler da' : 'noch allein hier'}`, 3.5);
+      UI.toast(`🌐 Online · ${remotes.size ? (remotes.size === 1 ? '1 weiterer Spieler' : remotes.size + ' weitere Spieler') + ' in der Stadt' : 'noch allein in der Stadt'}`, 3.5);
       break;
     case 'j': { addRemote(m.id, m.name); sysLine(`${m.name} ist da.`); updateBadge(); if (panelOpen) renderPanel(); break; }
     case 'l': { const r = remotes.get(m.id); if (r) { sysLine(`${r.name} ist gegangen.`); removeRemote(r); } updateBadge(); if (panelOpen) renderPanel(); break; }
@@ -338,26 +339,25 @@ function renderPanel() {
   }
   if (!account) {
     const nm = M.currentName() || '';
-    body.innerHTML = `<p class="mpNote">Spiel zusammen mit deiner Klasse in derselben Stadt. Den <b>Raumcode</b> bekommst du von deiner Lehrkraft. Nimm nur deinen <b>Vornamen</b> oder einen Spitznamen. Die PIN brauchst du, um dich auf einem anderen iPad wieder anzumelden.</p>
-      <label>Raumcode<input id="mpRoom" autocomplete="off" autocapitalize="characters" placeholder="z. B. 8B-BIO" value="${esc(cfg.lastRoom || '')}"></label>
+    body.innerHTML = `<p class="mpNote">Spiel zusammen mit allen anderen in derselben Stadt. Nimm nur deinen <b>Vornamen</b> oder einen Spitznamen. Die PIN brauchst du, um dich auf einem anderen iPad wieder anzumelden.</p>
       <label>Name<input id="mpName" autocomplete="off" maxlength="20" value="${esc(nm)}"></label>
       <label>PIN (4–8 Ziffern)<input id="mpPin" type="password" inputmode="numeric" autocomplete="off" maxlength="8"></label>
       <p class="mpErr" id="mpErr"></p>
       <div class="row"><button class="pb main" id="mpJoin">🌐 Beitreten</button></div>
       <details class="mpAdv"><summary>Erweitert</summary><label>Server<input id="mpSrv" value="${esc(cfg.server || '')}" placeholder="${esc(server())}"></label><button class="pb small" id="mpSrvOk">Server speichern</button></details>`;
     const go = async () => {
-      const room = $('mpRoom').value, name = $('mpName').value, pin = $('mpPin').value, btn = $('mpJoin');
+      const name = $('mpName').value, pin = $('mpPin').value, btn = $('mpJoin');
       btn.disabled = true; btn.textContent = 'Verbinde …'; $('mpErr').textContent = '';
-      try { cfg.lastRoom = room.trim().toUpperCase(); saveCfg(); await login(room, name, pin); renderPanel(); loadBoard(); }
+      try { await login(name, pin); renderPanel(); loadBoard(); }
       catch (e) { $('mpErr').textContent = e.message; btn.disabled = false; btn.textContent = '🌐 Beitreten'; }
     };
     $('mpJoin').onclick = go;
-    for (const id of ['mpRoom', 'mpName', 'mpPin']) $(id).addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); });
+    for (const id of ['mpName', 'mpPin']) $(id).addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); });
     $('mpSrvOk').onclick = () => { cfg.server = $('mpSrv').value.trim(); saveCfg(); UI.toast('Server gespeichert.'); renderPanel(); };
     return;
   }
   const st = { online: '🟢 online', connecting: '🟡 verbinde …', off: '⚪ getrennt' }[wsState];
-  let html = `<div class="mpHead"><div><b>${esc(account.name)}</b> · Raum <b>${esc(account.room)}</b><br><small>${st}${wsState === 'online' ? ` · ${remotes.size + 1} im Raum` : ''}</small></div>
+  let html = `<div class="mpHead"><div><b>${esc(account.name)}</b><br><small>${st}${wsState === 'online' ? ` · ${remotes.size + 1} in der Stadt` : ''}</small></div>
     <div>${wsState === 'off' ? '<button class="pb small" id="mpConn">Verbinden</button>' : '<button class="pb small" id="mpDisc">Trennen</button>'} <button class="pb small" id="mpOut">Abmelden</button></div></div>`;
   if (pendingCloud) {
     const c = progress(pendingCloud), l = progress(M.save);
@@ -365,11 +365,11 @@ function renderPanel() {
       <div class="row"><button class="pb" id="mpUseCloud">Cloud: ${mis(c.m)}, $${c.money.toLocaleString('de-DE')}</button><button class="pb" id="mpUseLocal">Dieses iPad: ${mis(l.m)}, $${l.money.toLocaleString('de-DE')}</button></div>
       <small>Der andere Stand wird dabei überschrieben.</small></div>`;
   }
-  html += `<h3>💬 Klassenchat</h3><div id="mpLog"></div>`;
+  html += `<h3>💬 Chat</h3><div id="mpLog"></div>`;
   html += chatOn ? `<div class="mpSend"><input id="mpMsg" maxlength="140" autocomplete="off" placeholder="Nachricht … (freundlich bleiben!)"><button class="pb" id="mpSendB">Senden</button></div>
     <div class="mpQuick">${QUICK.map((q, i) => `<button class="pb small" data-q="${i}">${esc(q)}</button>`).join('')}</div>` : '<p class="mpNote">Der Chat ist ausgeschaltet.</p>';
   html += `<div class="mpQuick mpEmo">${Object.entries(EMO).map(([k, v]) => `<button class="pb small" data-e="${k}">${v}</button>`).join('')}</div>`;
-  html += `<h3>🏆 Rangliste ${esc(account.room)}</h3><div id="mpBoard"></div>
+  html += `<h3>🏆 Rangliste</h3><div id="mpBoard"></div>
     <div class="row"><button class="pb small" id="mpUp">☁️ Jetzt in der Cloud sichern</button></div>`;
   body.innerHTML = html;
   renderChat(); renderBoard();
