@@ -1,1 +1,4 @@
 node_modules
+.wrangler
+miami/dist/
+*.zip

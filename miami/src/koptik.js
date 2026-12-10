@@ -1,0 +1,148 @@
+// Akte Licht & Optik (Physik, NRW Sek I – Kl. 7/8 und 9/10): Lichtausbreitung & Schatten, Reflexion, Brechung & Totalreflexion, Linsen.
+// Krimi-Stil: Schatten auf Beweisfotos, Falschspieler mit Spiegeln, gefälschte Diamanten, Spionage per Teleobjektiv.
+import * as W from './world.js';
+import * as M from './mission.js';
+import * as K from './kurs.js';
+import { mkQ, order, assign } from './kbase.js';
+
+const q = mkQ('Physik · Licht & Optik', 'optik'), P = 'p', Kl = 'k', B = undefined;
+const kl = () => K.isKlein('optik');
+const at = (id) => W.KURS[id];
+
+export const QO = {
+  ol1: q(B, 'Wie breitet sich Licht aus?', ['*Geradlinig in alle Richtungen', 'In Kurven um Hindernisse herum', 'Nur nach oben'], 'Deshalb haben Schatten scharfe Umrisse. Licht wird als Lichtstrahl gezeichnet.'),
+  ol2: q(B, 'Wann wird ein Schatten größer?', ['*Wenn die Lichtquelle näher an den Gegenstand rückt', 'Wenn die Lichtquelle weiter weg ist', 'Nie – Schatten sind immer gleich groß'], 'Je näher die Lampe, desto stärker laufen die Randstrahlen auseinander.'),
+  ol3: q(B, 'Welcher dieser Körper ist eine Lichtquelle (selbstleuchtend)?', ['*Eine Kerzenflamme', 'Der Mond', 'Ein Spiegel'], 'Der Mond wird von der Sonne beleuchtet und wirft ihr Licht zurück.'),
+  ol4: q(P, 'Zwei Lampen beleuchten einen Gegenstand. Was ist der Kernschatten?', ['*Der Bereich, in den von keiner der beiden Lampen Licht fällt', 'Der Bereich, den nur eine Lampe beleuchtet', 'Der hellste Bereich'], 'Wo nur eine Lampe hinkommt, liegt der Halbschatten.'),
+  ol5: q(P, 'Ein 1,8 m großer Mann steht 2 m von einer 3 m hohen Laterne entfernt. Wie lang ist sein Schatten?', ['*3 m', '1,2 m', '5,4 m'], 'Strahlensatz: s : (2 + s) = 1,8 : 3 → 3s = 3,6 + 1,8s → s = 3 m.'),
+  ol4_k: q(Kl, 'Warum sehen wir einen Gegenstand, der selbst nicht leuchtet?', ['*Er wirft Licht einer Lichtquelle zurück, das in unser Auge fällt.', 'Unsere Augen senden Sehstrahlen aus.', 'Er leuchtet ganz schwach selbst.'], 'Ohne Licht sehen wir nichts – auch nicht im eigenen Zimmer.'),
+  ol5_k: q(Kl, 'Wie entsteht eine Mondfinsternis?', ['*Die Erde steht zwischen Sonne und Mond, der Mond liegt im Erdschatten.', 'Der Mond steht zwischen Sonne und Erde.', 'Eine Wolke verdeckt den Mond.'], 'Bei einer Sonnenfinsternis fällt dagegen der Mondschatten auf die Erde.'),
+  op1: q(B, 'Was besagt das Reflexionsgesetz?', ['*Einfallswinkel = Reflexionswinkel (beide zum Lot gemessen)', 'Der Reflexionswinkel ist immer 90°.', 'Licht wird immer in sich zurückgeworfen.'], 'Das Lot steht senkrecht auf der Spiegelfläche.'),
+  op2: q(B, 'Wo sieht man das Spiegelbild eines Gegenstands?', ['*Hinter dem Spiegel, genauso weit entfernt wie der Gegenstand davor', 'Auf der Spiegeloberfläche', 'Vor dem Spiegel'], 'Das Bild ist seitenverkehrt (vorne und hinten vertauscht) – man nennt es ein virtuelles Bild.'),
+  op3: q(B, 'Warum blendet ein Spiegel, ein weißes Blatt Papier aber nicht?', ['*Der Spiegel reflektiert gerichtet, das raue Papier streut das Licht in alle Richtungen.', 'Papier verschluckt alles Licht.', 'Spiegel erzeugen eigenes Licht.'], 'Gerichtete vs. diffuse Reflexion. Dank Streuung sehen wir Gegenstände von überall.'),
+  op4: q(P, 'Ein Lichtstrahl trifft unter 35° zum Lot auf einen Spiegel. Wie groß ist der Winkel zwischen einfallendem und reflektiertem Strahl?', ['*70°', '35°', '110°'], 'Beide Winkel sind 35°, zusammen 70°.'),
+  op5: q(P, 'Wie funktioniert ein Periskop?', ['*Zwei parallele, um 45° geneigte Spiegel lenken das Licht zweimal um 90° um.', 'Eine Linse vergrößert das Bild.', 'Ein Spiegel reicht, das Licht biegt sich.'], 'So kann man über Mauern oder aus dem U-Boot schauen.'),
+  op4_k: q(Kl, 'Du hebst vor dem Spiegel die rechte Hand. Welche Hand hebt dein Spiegelbild scheinbar?', ['*Die linke', 'Die rechte', 'Gar keine'], 'Darum steht „AMBULANZ“ vorne auf Rettungswagen spiegelverkehrt.'),
+  op5_k: q(Kl, 'Was ist ein Lot beim Spiegel?', ['*Eine gedachte Linie senkrecht zur Spiegelfläche', 'Ein Gewicht', 'Der Spiegelrahmen'], 'Alle Winkel werden zum Lot gemessen.'),
+  ob1: q(B, 'Was passiert, wenn Licht schräg von Luft in Wasser übergeht?', ['*Es wird zum Lot hin gebrochen.', 'Es wird vom Lot weg gebrochen.', 'Es geht ungebrochen weiter.'], 'Im optisch dichteren Stoff ist Licht langsamer – darum knickt der Strahl ab.'),
+  ob2: q(B, 'Warum sieht ein Strohhalm im Glas Wasser geknickt aus?', ['*Licht aus dem Wasser wird beim Übergang in die Luft gebrochen.', 'Das Wasser biegt den Strohhalm.', 'Das Glas ist gewölbt.'], 'Unser Gehirn verlängert die Strahlen geradlinig – das Bild liegt an falscher Stelle.'),
+  ob3: q(B, 'Wann tritt Totalreflexion auf?', ['*Wenn Licht aus dem dichteren Stoff sehr flach (über dem Grenzwinkel) auf die Grenzfläche trifft', 'Immer, wenn Licht auf Wasser trifft', 'Nur bei Spiegeln'], 'Dann kommt kein Licht mehr hinaus – alles wird zurückgeworfen.'),
+  ob4: q(P, 'Warum funkelt ein echter Diamant stärker als Glas?', ['*Seine Brechzahl ist sehr hoch (2,42), der Grenzwinkel klein (≈ 24°) – viel Licht wird total reflektiert.', 'Diamanten leuchten selbst.', 'Glas absorbiert alles Licht.'], 'Glas hat einen Grenzwinkel von ≈ 42° – viel Licht tritt unten aus.'),
+  ob5: q(P, 'Wie leitet ein Glasfaserkabel Licht um Kurven?', ['*Durch fortgesetzte Totalreflexion an der Grenze zum Mantel', 'Durch Spiegel alle paar Meter', 'Das Licht biegt sich von selbst'], 'Der Kern hat eine höhere Brechzahl als der Mantel.'),
+  ob4_k: q(Kl, 'In welchem Stoff ist Licht am langsamsten?', ['*Diamant', 'Luft', 'Wasser'], 'Je optisch dichter, desto langsamer – und desto stärker die Brechung.'),
+  ob5_k: q(Kl, 'Ein Fisch im Wasser erscheint dir …', ['*höher (flacher) als er wirklich ist.', 'tiefer als er wirklich ist.', 'genau dort, wo er ist.'], 'Deshalb zielen Speerfischer unter den Fisch.'),
+  oi1: q(B, 'Woran erkennt man eine Sammellinse?', ['*Sie ist in der Mitte dicker als am Rand.', 'Sie ist am Rand dicker.', 'Sie ist überall gleich dick.'], 'Sie bündelt parallele Strahlen im Brennpunkt.'),
+  oi2: q(B, 'Was ist die Brennweite einer Sammellinse?', ['*Der Abstand zwischen Linse und Brennpunkt', 'Der Durchmesser der Linse', 'Die Dicke der Linse'], 'Je stärker gewölbt, desto kürzer die Brennweite.'),
+  oi3: q(B, 'Wie ist das Bild auf dem Kamerasensor?', ['*Umgekehrt und verkleinert', 'Aufrecht und vergrößert', 'Aufrecht und gleich groß'], 'Die Elektronik dreht es für die Anzeige wieder richtig herum.'),
+  oi4: q(P, 'Eine Sammellinse (f = 10 cm), Gegenstand bei g = 15 cm. Wo entsteht das Bild?', ['*Bei b = 30 cm, vergrößert und umgekehrt', 'Bei b = 15 cm, gleich groß', 'Gar nicht – es entsteht kein Bild'], 'Linsengleichung 1/f = 1/g + 1/b → 1/b = 1/10 − 1/15 = 1/30.'),
+  oi5: q(P, 'Wann wirkt eine Sammellinse als Lupe?', ['*Wenn der Gegenstand innerhalb der Brennweite liegt (g < f)', 'Wenn g genau 2f ist', 'Wenn g sehr groß ist'], 'Dann entsteht kein Bild auf dem Schirm, sondern ein vergrößertes, aufrechtes (virtuelles) Bild.'),
+  oi4_k: q(Kl, 'Welche Linse steckt in einer Lupe?', ['*Eine Sammellinse', 'Eine Zerstreuungslinse', 'Gar keine – nur Glas'], 'Hält man sie nah über die Schrift, wird diese vergrößert.'),
+  oi5_k: q(Kl, 'Warum darf man eine Lupe nicht in der Sonne liegen lassen?', ['*Sie bündelt das Sonnenlicht im Brennpunkt – dort kann etwas anfangen zu brennen.', 'Sie wird zu heiß und schmilzt.', 'Sie verliert ihre Wirkung.'], 'Daher der Name „Brennpunkt“.'),
+};
+M.addQuestions(QO);
+
+const COLS = (shirt, skin, hair, pants) => ({ shirt, skin, hair, pants });
+export const OPTIK = [
+  { id: 'olicht', key: 'k_olicht', name: 'Der Schatten-Beweis', reward: 3000,
+    giver: { name: 'Privatdetektivin Ines Duarte', x: at('olicht').g[0], z: at('olicht').g[1], rot: 0, cols: COLS('#2b2d42', '#c68e64', '#111111', '#3d405b'), o: { longHair: true, shades: true } },
+    intro: ['„Die Schattenbande“ bricht nur nachts ein. Ein Nachbar hat zufällig ein Foto gemacht – man sieht nur den Schatten des Täters unter einer Laterne. Die Bande sagt: „Das Foto ist woanders entstanden.“',
+      'Fotografier die Laternen am Tatort. Im Fotolabor rechnen wir aus, wo der Täter stand. Schatten lügen nicht.'],
+    startOpt: 'Ich mach die Fotos.',
+    steps: [
+      { x: at('olicht').s[0][0], z: at('olicht').s[0][1], sign: ['TATORT', 'Hinterhof · Laterne'], label: 'Tatort fotografieren', goal: 'Fotografiere den Tatort mit den Laternen',
+        doc: 'Auf einem Zettel der Bande: „Licht meiden!“ – und eine Liste, was nachts leuchtet. Was leuchtet selbst, was wird nur beleuchtet?',
+        pz: () => assign('Selbstleuchtend oder beleuchtet?', 'RÄTSEL · LICHT', 'Ordne zu.', ['selbstleuchtend', 'beleuchtet'],
+          kl() ? [['Sonne', 1], ['Mond', 2], ['Kerzenflamme', 1], ['Fahrradreflektor', 2], ['Glühwürmchen', 1], ['Spiegel', 2]]
+            : [['Sonne', 1], ['Mond', 2], ['Glühender Draht', 1], ['Venus am Abendhimmel', 2], ['Leuchtdiode (LED)', 1], ['Weiße Hauswand', 2], ['Glühwürmchen', 1]],
+          'Richtig! Und die Laterne am Tatort war die einzige Lichtquelle.', 'Selbstleuchtend = erzeugt Licht selbst.') },
+      { x: at('olicht').s[1][0], z: at('olicht').s[1][1], sign: ['FOTOLABOR', 'Beweisauswertung'], label: 'Ins Fotolabor', goal: 'Rekonstruiere im Fotolabor den Schattenwurf',
+        doc: 'Die Laborantin: „Für das Gericht: Wie entsteht ein Schatten? Bring die Erklärung in Ordnung.“',
+        pz: () => order('So entsteht ein Schatten', 'RÄTSEL · SCHATTEN', 'Bring die Schritte in die richtige Reihenfolge.',
+          ['Die Lichtquelle sendet Licht in alle Richtungen', 'Licht breitet sich geradlinig aus', 'Ein undurchsichtiger Körper hält einen Teil des Lichts auf', 'Dahinter entsteht ein Raum ohne Licht', 'Auf dem Boden sieht man den Schattenriss'],
+          ['Licht biegt sich um den Körper herum'], 'Richtig! Der Schatten passt genau zu einer Laterne – das Foto stammt vom Tatort.', 'Am Anfang steht die Lichtquelle.') },
+    ],
+    back: 'Und? Wo stand der Täter?', backOpt: 'Genau unter Laterne 2. Hören Sie zu …',
+    quiz: { profi: ['ol1', 'ol2', 'ol3', 'ol4', 'ol5'], klein: ['ol1', 'ol2', 'ol3', 'ol4_k', 'ol5_k'] },
+    outro: 'Der Schatten hat die Schattenbande verraten – welche Ironie. Die Polizei hat ihr Versteck ausgehoben. Danke, Partner!',
+    after: () => K.askTrack('optik'),
+    merk: { profi: ['Licht breitet sich geradlinig aus (Modell Lichtstrahl).', 'Schattengröße hängt von den Abständen ab (Strahlensatz).',
+      'Zwei Lichtquellen: Kernschatten (kein Licht) und Halbschatten (Licht von einer Quelle).', 'Wir sehen beleuchtete Körper, weil sie Licht ins Auge streuen.'],
+    klein: ['Licht breitet sich geradlinig aus.', 'Selbstleuchtende Körper erzeugen Licht, beleuchtete werfen es zurück.',
+      'Je näher die Lampe, desto größer der Schatten.', 'Mondfinsternis: Der Mond liegt im Schatten der Erde.'] } },
+  { id: 'ospiegel', key: 'k_ospiegel', name: 'Das Spiegel-Kasino', reward: 3200,
+    giver: { name: 'Kasinochefin Valentina Cruz', x: at('ospiegel').g[0], z: at('ospiegel').g[1], rot: 0, cols: COLS('#9d0208', '#f1c27d', '#2b1b12', '#111111'), o: { longHair: true } },
+    intro: ['Am Pokertisch gewinnt ein Typ namens „Silberblick“ jedes Spiel. Ich bin sicher: Seine Leute lesen die Karten über versteckte Spiegel und funken ihm die Blätter.',
+      'Schleich dich in die Lüftungsräume über dem Kasino und find die Spiegel. Dann bauen wir die Anlage im Optiklabor nach – als Beweis.'],
+    startOpt: 'Ich such die Spiegel.',
+    steps: [
+      { x: at('ospiegel').s[0][0], z: at('ospiegel').s[0][1], sign: ['KASINO', 'Personaleingang'], label: 'Reinschleichen', goal: 'Schleich dich in die Lüftungsräume des Kasinos',
+        doc: 'Hinter den Lüftungsgittern: Spiegel, Folien, Papier. Welche Flächen werfen ein Bild zurück, welche streuen nur?',
+        pz: () => assign('Spiegelt es oder streut es?', 'RÄTSEL · REFLEXION', 'Welche Reflexion tritt auf?', ['gerichtet (Spiegelbild)', 'diffus (Streuung)'],
+          kl() ? [['Glatter Spiegel', 1], ['Weißes Papier', 2], ['Ruhige Wasseroberfläche', 1], ['Raufasertapete', 2], ['Polierter Chrom', 1], ['Kinoleinwand', 2]]
+            : [['Glatter Spiegel', 1], ['Weißes Papier', 2], ['Ruhige Wasseroberfläche', 1], ['Gekräuselte Wasseroberfläche', 2], ['Polierter Chrom', 1], ['Matte Wand', 2], ['Fensterscheibe bei Nacht', 1]],
+          'Richtig! Die Bande hat kleine, glatte Spiegel versteckt – die werfen ein Bild.', 'Glatt = Spiegelbild; rau = Streuung.') },
+      { x: at('ospiegel').s[1][0], z: at('ospiegel').s[1][1], sign: ['OPTIKLABOR', 'Universität'], label: 'Ins Optiklabor', goal: 'Bau im Optiklabor den Spiegeltrick nach',
+        doc: 'Der Professor: „Für das Protokoll: Wie entsteht ein Spiegelbild?“',
+        pz: () => order('So entsteht ein Spiegelbild', 'RÄTSEL · SPIEGEL', 'Bring die Schritte in die richtige Reihenfolge.',
+          ['Licht von der Karte trifft auf den Spiegel', 'Es wird nach dem Reflexionsgesetz zurückgeworfen', 'Das reflektierte Licht gelangt ins Auge des Spähers', 'Das Gehirn verlängert die Strahlen geradlinig nach hinten', 'Der Späher sieht die Karte hinter dem Spiegel'],
+          ['Das Bild entsteht auf der Spiegeloberfläche'], 'Richtig! Silberblick ist überführt.', 'Am Anfang kommt das Licht von der Karte.') },
+    ],
+    back: 'Hast du die Spiegel gefunden?', backOpt: 'Drei Stück, perfekt ausgerichtet. Hören Sie zu …',
+    quiz: { profi: ['op1', 'op2', 'op3', 'op4', 'op5'], klein: ['op1', 'op2', 'op3', 'op4_k', 'op5_k'] },
+    outro: 'Silberblick hat Hausverbot und muss alles zurückzahlen. Die Spiegel hängen jetzt als Trophäe in meinem Büro. Du hast ein Gratis-Abendessen bei uns – auf Lebenszeit.',
+    merk: { profi: ['Reflexionsgesetz: Einfallswinkel = Reflexionswinkel; einfallender Strahl, Lot und reflektierter Strahl liegen in einer Ebene.', 'Spiegelbild: virtuell, gleich groß, gleich weit hinter dem Spiegel.',
+      'Gerichtete Reflexion an glatten, diffuse an rauen Flächen.', 'Periskop: zwei 45°-Spiegel lenken das Licht um.'],
+    klein: ['Einfallswinkel = Reflexionswinkel (zum Lot gemessen).', 'Das Spiegelbild liegt scheinbar hinter dem Spiegel.',
+      'Glatte Flächen spiegeln, raue streuen das Licht.', 'Mit zwei Spiegeln kann man um Ecken schauen.'] } },
+  { id: 'obrech', key: 'k_obrech', name: 'Der falsche Diamant', reward: 3400,
+    giver: { name: 'Edelsteinprüferin Amira Haddad', x: at('obrech').g[0], z: at('obrech').g[1], rot: 0, cols: COLS('#e9c46a', '#8d5524', '#111111', '#264653'), o: { longHair: true, clipboard: true } },
+    intro: ['Ein Kurier hat bei drei Juwelieren echte Diamanten gegen Glas getauscht. Mit bloßem Auge sieht man den Unterschied kaum – aber das Licht verrät ihn.',
+      'Schnapp dir den Kurier, bevor er die Steine weiterverkauft. Dann prüfen wir im Edelsteinlabor, welche Steine falsch sind.'],
+    startOpt: 'Ich schnapp ihn mir.',
+    steps: [
+      { x: at('obrech').s[0][0], z: at('obrech').s[0][1], sign: ['KURIER', 'Juwelenviertel'], label: 'Kurier stellen', goal: 'Schnapp dir den Diamanten-Kurier',
+        doc: 'In der Tasche des Kuriers: ein Spickzettel über Lichtbrechung. Wird das Licht zum Lot hin oder vom Lot weg gebrochen?',
+        pz: () => assign('Zum Lot oder vom Lot?', 'RÄTSEL · BRECHUNG', 'Licht geht schräg über von … nach …', ['zum Lot hin', 'vom Lot weg'],
+          kl() ? [['Luft → Wasser', 1], ['Wasser → Luft', 2], ['Luft → Glas', 1], ['Glas → Luft', 2], ['Luft → Diamant', 1]]
+            : [['Luft → Wasser', 1], ['Wasser → Luft', 2], ['Luft → Glas', 1], ['Diamant → Luft', 2], ['Glas → Diamant', 1], ['Diamant → Wasser', 2]],
+          'Richtig! Vom dünneren in den dichteren Stoff: zum Lot hin – und umgekehrt.', 'Optisch dichter = langsamer = zum Lot.') },
+      { x: at('obrech').s[1][0], z: at('obrech').s[1][1], sign: ['EDELSTEINLABOR', 'Gutachten'], label: 'Steine prüfen', goal: 'Prüf im Edelsteinlabor die Steine mit dem Laser',
+        doc: 'Amira: „Für das Gutachten: Warum funkelt ein echter Diamant so?“',
+        pz: () => order('Warum ein Diamant funkelt', 'RÄTSEL · TOTALREFLEXION', 'Bring die Erklärung in die richtige Reihenfolge.', kl()
+          ? ['Licht fällt von oben in den Stein', 'Es wird beim Eintritt gebrochen', 'Unten trifft es sehr schräg auf die Schliff-Flächen', 'Es kann nicht hinaus und wird komplett zurückgeworfen', 'Oben kommt es wieder heraus – der Stein funkelt']
+          : ['Licht tritt oben in den Diamanten ein (n = 2,42)', 'Es wird stark zum Lot hin gebrochen', 'An den Unterseiten trifft es flach auf die Grenzfläche', 'Einfallswinkel > Grenzwinkel (≈ 24°): Totalreflexion', 'Das Licht verlässt den Stein oben – er funkelt'],
+          ['Das Licht tritt unten aus dem Stein aus'], 'Richtig! Bei Glas tritt viel Licht unten aus – darum funkelt es kaum.', 'Es beginnt mit dem Lichteinfall.') },
+    ],
+    back: 'Welche Steine sind falsch?', backOpt: 'Das zeigt der Laser. Hören Sie zu …',
+    quiz: { profi: ['ob1', 'ob2', 'ob3', 'ob4', 'ob5'], klein: ['ob1', 'ob2', 'ob3', 'ob4_k', 'ob5_k'] },
+    outro: 'Alle echten Diamanten sind zurück bei den Juwelieren, der Kurier sitzt. Und du kannst jetzt Glas von Diamant unterscheiden. Gefährliches Wissen – nutze es gut!',
+    merk: { profi: ['Brechung beim Übergang zwischen Stoffen: dünn → dicht zum Lot hin, dicht → dünn vom Lot weg.', 'Brechzahlen: Luft 1,00; Wasser 1,33; Glas ≈ 1,5; Diamant 2,42.',
+      'Totalreflexion: nur von dicht nach dünn, wenn der Einfallswinkel größer als der Grenzwinkel ist.', 'Anwendungen: Glasfaser, Diamantschliff, Umlenkprismen.'],
+    klein: ['Licht wird beim Übergang zwischen Stoffen gebrochen.', 'Luft → Wasser: zum Lot hin; Wasser → Luft: vom Lot weg.',
+      'Trifft Licht sehr schräg von innen auf die Grenze, wird es ganz zurückgeworfen (Totalreflexion).', 'Diamanten funkeln wegen der Totalreflexion.'] } },
+  { id: 'olinse', key: 'k_olinse', name: 'Das Teleobjektiv', reward: 3600,
+    giver: { name: 'Bankdirektorin Grace Whitmore', x: at('olinse').g[0], z: at('olinse').g[1], rot: 0, cols: COLS('#1d3557', '#f1c27d', '#c9a227', '#1d3557'), o: { longHair: true } },
+    intro: ['Jemand späht unsere Bank aus – aus einem Hochhaus gegenüber, mit einem riesigen Teleobjektiv. Er fotografiert, wer wann den Tresor öffnet. Ich will wissen, wo er sitzt.',
+      'Such mit dem Fernglas die Fenster ab – Linsen blitzen in der Sonne. Danach zeigt dir ein Fotograf auf der optischen Bank, wie so ein Objektiv funktioniert.'],
+    startOpt: 'Ich such den Spion.',
+    steps: [
+      { x: at('olinse').s[0][0], z: at('olinse').s[0][1], sign: ['HOCHHAUS', 'Gegenüber der Bank'], label: 'Fenster absuchen', goal: 'Find mit dem Fernglas den Spion',
+        doc: 'Im Versteck des Spions: Linsen, Brillen, ein Türspion. Welche sind Sammel-, welche Zerstreuungslinsen?',
+        pz: () => assign('Sammel- oder Zerstreuungslinse?', 'RÄTSEL · LINSEN', 'Ordne zu.', ['Sammellinse', 'Zerstreuungslinse'],
+          kl() ? [['In der Mitte dicker als am Rand', 1], ['Am Rand dicker als in der Mitte', 2], ['Lupe', 1], ['Brille gegen Kurzsichtigkeit', 2], ['Objektiv einer Kamera', 1], ['Türspion', 2]]
+            : [['Bündelt paralleles Licht im Brennpunkt', 1], ['Parallele Strahlen laufen auseinander', 2], ['Kann ein reelles Bild auf einem Schirm erzeugen', 1], ['Brille gegen Kurzsichtigkeit', 2], ['Lupe (Gegenstand innerhalb f)', 1], ['Türspion (großes Blickfeld)', 2]],
+          'Richtig! Im Teleobjektiv steckt vor allem eine starke Sammellinse.', 'Dick in der Mitte = sammelt.') },
+      { x: at('olinse').s[1][0], z: at('olinse').s[1][1], sign: ['FOTOSTUDIO', 'Optische Bank'], label: 'Ins Fotostudio', goal: 'Bild auf der optischen Bank scharf stellen',
+        doc: 'Der Fotograf: „Und so landet das Bild im Fotoapparat des Spions – schreib’s auf.“',
+        pz: () => order('So entsteht das Foto', 'RÄTSEL · KAMERA', 'Bring die Schritte in die richtige Reihenfolge.',
+          ['Licht vom Tresorraum fällt auf das Objektiv', 'Die Sammellinse bündelt die Lichtstrahlen', 'Auf dem Sensor entsteht ein umgekehrtes Bild', 'Scharfstellen: Abstand Linse–Sensor anpassen', 'Die Elektronik speichert das Bild richtig herum'],
+          ['Das Bild entsteht vor der Linse'], 'Richtig! Und mit langer Brennweite holt das Teleobjektiv weit entfernte Dinge groß heran.', 'Am Anfang kommt das Licht.') },
+    ],
+    back: 'Wo sitzt der Spion?', backOpt: 'Im 14. Stock gegenüber. Hören Sie zu …',
+    quiz: { profi: ['oi1', 'oi2', 'oi3', 'oi4', 'oi5'], klein: ['oi1', 'oi2', 'oi3', 'oi4_k', 'oi5_k'] },
+    outro: 'Der Spion ist geschnappt – samt Kamera und tausend Fotos. Wir haben jetzt Sichtschutzfolie an allen Fenstern. Du hast die ganze Akte „Licht & Optik“ geschafft!',
+    merk: { profi: ['Sammellinse: bündelt parallele Strahlen im Brennpunkt F; Brennweite f.', 'Linsengleichung 1/f = 1/g + 1/b; Abbildungsmaßstab B/G = b/g.',
+      'g > 2f: verkleinert, umgekehrt (Kamera); f < g < 2f: vergrößert, umgekehrt (Projektor); g < f: Lupe (virtuelles Bild).', 'Zerstreuungslinse: Strahlen laufen auseinander (Brille bei Kurzsichtigkeit).'],
+    klein: ['Sammellinsen sind in der Mitte dicker, Zerstreuungslinsen am Rand.', 'Eine Sammellinse bündelt Licht im Brennpunkt.',
+      'In der Kamera entsteht ein umgekehrtes, verkleinertes Bild.', 'Eine Lupe ist eine Sammellinse nah am Gegenstand.'] } },
+];

@@ -1,3 +1,10 @@
+# Nice City – Lernspiel mit Multiplayer
+
+Dieses Repository enthält das Lernspiel **Nice City** (`miami/`, Three.js) und seinen **Multiplayer-Server auf Cloudflare** (`cloudflare/`: Worker + Durable Objects + D1-Datenbank).
+Einrichtung und Bedienung: **[MULTIPLAYER.md](MULTIPLAYER.md)** · Projektübergabe: **[UEBERGABE.md](UEBERGABE.md)**
+
+---
+
 # Your New Website 🤩
 
 Oh hi! Welcome to your new website. 🛼

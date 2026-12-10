@@ -1,0 +1,86 @@
+// Allgemeinwissen für Mastermind (seit v29). Bewusst getrennt von den Fach-Akten: Diese Fragen landen nicht in der Bibliothek.
+// lvl 'k' = leicht (nur Kleinkrimineller-Modus), 'p' = schwerer (nur Profi-Modus), ohne lvl = für alle.
+// Nur zeitstabile Fakten. Wo sich eine Zahl ändern kann, steht das Bezugsjahr in der Erklärung.
+const P = 'p', Kl = 'k', B = undefined;
+const mk = (topic) => (lvl, q, a, ex) => ({ topic: 'Allgemeinwissen · ' + topic, lvl, q, a: a.map((x) => x.replace(/^\*/, '')), c: a.findIndex((x) => x.startsWith('*')), ex });
+const geo = mk('Erdkunde'), ges = mk('Geschichte'), nat = mk('Natur & Technik'), kul = mk('Kultur & Sprache'), spo = mk('Sport'), mat = mk('Mathe & Alltag'), pol = mk('Gesellschaft');
+
+export const WISSEN = [
+  // ---------- Erdkunde ----------
+  geo(B, 'Welcher Berg ist der höchste der Erde?', ['*Mount Everest', 'Kilimandscharo', 'Mont Blanc'], 'Der Mount Everest im Himalaya ist knapp 8 850 m hoch.'),
+  geo(B, 'Wie heißt der höchste Berg Deutschlands?', ['*Zugspitze', 'Brocken', 'Feldberg'], 'Die Zugspitze in den Bayerischen Alpen ist 2 962 m hoch.'),
+  geo(Kl, 'Wie viele Bundesländer hat Deutschland?', ['*16', '12', '20'], 'Deutschland hat 16 Bundesländer, darunter die drei Stadtstaaten Berlin, Hamburg und Bremen.'),
+  geo(Kl, 'Welcher ist der größte Ozean der Erde?', ['*Der Pazifik', 'Der Atlantik', 'Der Indische Ozean'], 'Der Pazifik ist größer als alle Landflächen der Erde zusammen.'),
+  geo(Kl, 'An welche Meere grenzt Deutschland?', ['*Nordsee und Ostsee', 'Mittelmeer und Nordsee', 'Ostsee und Schwarzes Meer'], 'Im Nordwesten liegt die Nordsee, im Nordosten die Ostsee.'),
+  geo(Kl, 'Wie heißt die gedachte Linie, die die Erde in Nord- und Südhalbkugel teilt?', ['*Äquator', 'Nullmeridian', 'Wendekreis'], 'Der Äquator ist rund 40 000 km lang. Der Nullmeridian teilt die Erde dagegen in Ost und West.'),
+  geo(Kl, 'In welchem Land liegt Florida, das Vorbild für Nice City?', ['*In den USA', 'In Mexiko', 'In Kanada'], 'Florida ist ein Bundesstaat im Südosten der USA. Miami liegt an seiner Ostküste.'),
+  geo(Kl, 'Was ist die Hauptstadt von Spanien?', ['*Madrid', 'Barcelona', 'Sevilla'], 'Madrid liegt ziemlich genau in der Mitte Spaniens.'),
+  geo(B, 'Welche ist die größte heiße Wüste der Erde?', ['*Die Sahara', 'Die Wüste Gobi', 'Die Atacama'], 'Die Sahara in Nordafrika ist ungefähr so groß wie die USA. Zählt man Kältewüsten mit, ist die Antarktis noch größer.'),
+  geo(B, 'Welcher Fluss legt den längsten Weg durch Deutschland zurück?', ['*Der Rhein', 'Die Elbe', 'Die Weser'], 'Der Rhein fließt rund 865 km durch Deutschland. Die Donau ist insgesamt länger, fließt aber zum größten Teil durch andere Länder.'),
+  geo(P, 'Was ist die Hauptstadt von Australien?', ['*Canberra', 'Sydney', 'Melbourne'], 'Canberra wurde extra als Hauptstadt gebaut – als Kompromiss zwischen den Rivalen Sydney und Melbourne.'),
+  geo(P, 'Was ist die Hauptstadt von Kanada?', ['*Ottawa', 'Toronto', 'Vancouver'], 'Toronto ist die größte Stadt Kanadas, die Hauptstadt ist aber Ottawa.'),
+  geo(P, 'Auf welchem Kontinent liegen die meisten Staaten?', ['*Afrika', 'Asien', 'Europa'], 'Afrika hat 54 international anerkannte Staaten.'),
+  geo(P, 'Welches Land hat die meisten Einwohner?', ['*Indien', 'China', 'USA'], 'Nach Schätzungen der Vereinten Nationen hat Indien China im Jahr 2023 überholt. Beide haben jeweils über 1,4 Milliarden Einwohner.'),
+  geo(Kl, 'Wie viele Kontinente zählt man in deutschen Schulbüchern meistens?', ['*7', '5', '9'], 'Europa, Asien, Afrika, Nordamerika, Südamerika, Australien/Ozeanien und die Antarktis. In manchen Ländern zählt man anders.'),
+  // ---------- Geschichte ----------
+  ges(B, 'In welchem Jahr fiel die Berliner Mauer?', ['*1989', '1961', '1990'], 'Am 9. November 1989 öffnete die DDR die Grenze. Gebaut worden war die Mauer 1961.'),
+  ges(B, 'An welchem Tag feiert Deutschland die Wiedervereinigung?', ['*3. Oktober', '9. November', '1. Mai'], 'Am 3. Oktober 1990 trat die DDR der Bundesrepublik bei – seitdem ist das der Tag der Deutschen Einheit.'),
+  ges(B, 'In welchem Jahr betraten zum ersten Mal Menschen den Mond?', ['*1969', '1959', '1979'], 'Neil Armstrong und Buzz Aldrin landeten mit Apollo 11 im Juli 1969 auf dem Mond.'),
+  ges(B, 'Wer erfand in Europa den Buchdruck mit beweglichen Buchstaben?', ['*Johannes Gutenberg', 'Martin Luther', 'Leonardo da Vinci'], 'Gutenberg druckte um 1450 in Mainz. Bücher wurden dadurch viel billiger.'),
+  ges(B, 'In welchem Jahr erreichte Christoph Kolumbus Amerika?', ['*1492', '1066', '1789'], 'Kolumbus wollte eigentlich einen Seeweg nach Indien finden und landete auf einer Insel der Bahamas.'),
+  ges(Kl, 'In welchem Land stehen die berühmten Pyramiden von Gizeh?', ['*Ägypten', 'Mexiko', 'Griechenland'], 'Die Pyramiden wurden vor über 4 500 Jahren als Grabmäler für Pharaonen gebaut.'),
+  ges(Kl, 'Welche Sprache sprachen die alten Römer?', ['*Latein', 'Griechisch', 'Italienisch'], 'Aus dem Latein haben sich unter anderem Italienisch, Spanisch und Französisch entwickelt.'),
+  ges(B, 'In welchem Jahr endete der Zweite Weltkrieg in Europa?', ['*1945', '1918', '1939'], 'Am 8. Mai 1945 kapitulierte die deutsche Wehrmacht. 1939 hatte der Krieg begonnen, 1918 endete der Erste Weltkrieg.'),
+  ges(P, 'Wer war der erste Bundeskanzler der Bundesrepublik Deutschland?', ['*Konrad Adenauer', 'Willy Brandt', 'Helmut Kohl'], 'Adenauer regierte von 1949 bis 1963.'),
+  ges(P, 'In welchem Jahr begann die Französische Revolution?', ['*1789', '1848', '1914'], 'Mit dem Sturm auf die Bastille am 14. Juli 1789 – heute Nationalfeiertag in Frankreich.'),
+  ges(P, 'Wofür setzte sich Martin Luther King in den USA ein?', ['*Für gleiche Rechte für Schwarze – ohne Gewalt', 'Für die Eroberung des Weltraums', 'Für die Unabhängigkeit von England'], 'Seine Rede „I have a dream“ von 1963 ist weltberühmt. 1964 erhielt er den Friedensnobelpreis.'),
+  // ---------- Natur & Technik ----------
+  nat(Kl, 'Welcher Planet ist der Sonne am nächsten?', ['*Merkur', 'Venus', 'Mars'], 'Reihenfolge: Merkur, Venus, Erde, Mars, Jupiter, Saturn, Uranus, Neptun.'),
+  nat(B, 'Welcher ist der größte Planet unseres Sonnensystems?', ['*Jupiter', 'Saturn', 'Erde'], 'In den Gasriesen Jupiter würde die Erde über 1 000-mal hineinpassen.'),
+  nat(Kl, 'Welcher Planet wird „der Rote Planet“ genannt?', ['*Mars', 'Venus', 'Jupiter'], 'Eisenoxid – also Rost – färbt den Staub auf dem Mars rötlich.'),
+  nat(Kl, 'Bei wie viel Grad kocht Wasser auf Höhe des Meeresspiegels?', ['*100 °C', '50 °C', '200 °C'], 'Auf hohen Bergen ist der Luftdruck niedriger – dort kocht Wasser schon unter 100 °C.'),
+  nat(Kl, 'Wie viele Beine hat eine Spinne?', ['*8', '6', '10'], 'Spinnen sind keine Insekten. Insekten haben 6 Beine.'),
+  nat(Kl, 'Welches ist das größte Tier der Erde?', ['*Der Blauwal', 'Der Afrikanische Elefant', 'Der Weiße Hai'], 'Ein Blauwal kann über 30 m lang werden.'),
+  nat(Kl, 'Welches ist das schnellste Landtier?', ['*Der Gepard', 'Der Löwe', 'Das Pferd'], 'Ein Gepard schafft im Sprint um die 100 km/h – aber nur kurz.'),
+  nat(Kl, 'Wale leben im Meer. Zu welcher Tiergruppe gehören sie?', ['*Säugetiere', 'Fische', 'Amphibien'], 'Wale atmen mit Lungen und säugen ihre Jungen mit Milch.'),
+  nat(B, 'Welches Gas nehmen Pflanzen für die Fotosynthese aus der Luft auf?', ['*Kohlenstoffdioxid', 'Sauerstoff', 'Stickstoff'], 'Aus Kohlenstoffdioxid und Wasser bauen Pflanzen mit Lichtenergie Zucker auf – Sauerstoff wird dabei frei.'),
+  nat(P, 'Wie lange braucht das Licht ungefähr von der Sonne bis zur Erde?', ['*Etwa 8 Minuten', 'Etwa 8 Sekunden', 'Etwa 8 Stunden'], 'Die Sonne ist rund 150 Millionen km entfernt. Licht schafft etwa 300 000 km pro Sekunde.'),
+  nat(P, 'Wie viele Knochen hat ein erwachsener Mensch ungefähr?', ['*Etwa 206', 'Etwa 106', 'Etwa 406'], 'Babys haben mehr Knochen – viele davon wachsen später zusammen.'),
+  nat(P, 'Welches chemische Zeichen hat Gold?', ['*Au', 'Go', 'Gd'], 'Au kommt vom lateinischen Wort „aurum“ für Gold.'),
+  nat(P, 'Wie lange dauert es ungefähr von einem Vollmond bis zum nächsten?', ['*Etwa 29,5 Tage', 'Etwa 7 Tage', 'Etwa 365 Tage'], 'Daher kommt auch das Wort „Monat“ – es hängt mit „Mond“ zusammen.'),
+  nat(B, 'Wer entwickelte die Relativitätstheorie?', ['*Albert Einstein', 'Isaac Newton', 'Marie Curie'], 'Einsteins berühmteste Formel ist E = mc².'),
+  nat(B, 'Wofür steht die Abkürzung „WWW“?', ['*World Wide Web', 'Wireless World Wave', 'Web Wide World'], 'Das World Wide Web wurde um 1990 am Forschungszentrum CERN bei Genf erfunden.'),
+  // ---------- Kultur & Sprache ----------
+  kul(B, 'Wer malte die Mona Lisa?', ['*Leonardo da Vinci', 'Pablo Picasso', 'Vincent van Gogh'], 'Das Bild hängt im Louvre in Paris.'),
+  kul(B, 'Wer schrieb „Romeo und Julia“?', ['*William Shakespeare', 'Johann Wolfgang von Goethe', 'Friedrich Schiller'], 'Shakespeare lebte um 1600 in England.'),
+  kul(P, 'Wer schrieb den „Faust“?', ['*Johann Wolfgang von Goethe', 'Friedrich Schiller', 'Heinrich Heine'], 'Goethe arbeitete fast sein ganzes Leben an diesem Werk.'),
+  kul(P, 'In welcher Stadt wurde Ludwig van Beethoven geboren?', ['*Bonn', 'Wien', 'Salzburg'], 'Beethoven wurde 1770 in Bonn geboren und lebte später in Wien. In Salzburg wurde Mozart geboren.'),
+  kul(Kl, 'Wie viele Saiten hat eine normale Gitarre?', ['*6', '4', '12'], 'Ein E-Bass hat meist 4 Saiten, eine normale Gitarre 6.'),
+  kul(P, 'Wie viele Tasten hat ein normales Klavier?', ['*88', '64', '100'], '52 weiße und 36 schwarze Tasten.'),
+  kul(Kl, 'Wie viele Buchstaben hat das Alphabet ohne Ä, Ö, Ü und ß?', ['*26', '24', '30'], 'Mit Ä, Ö, Ü und ß kommt das deutsche Alphabet auf 30 Buchstaben.'),
+  kul(P, 'Welche Sprache hat die meisten Muttersprachler der Welt?', ['*Chinesisch (Mandarin)', 'Englisch', 'Spanisch'], 'Englisch wird zwar weltweit am meisten gelernt, als Muttersprache liegt aber Mandarin vorn.'),
+  kul(P, 'Wie nennt man ein Wort mit der gegenteiligen Bedeutung, z. B. „heiß“ und „kalt“?', ['*Antonym', 'Synonym', 'Homonym'], 'Ein Synonym hat dagegen die gleiche Bedeutung, z. B. „Auto“ und „Wagen“.'),
+  // ---------- Sport ----------
+  spo(Kl, 'Wie viele Spieler einer Fußballmannschaft stehen gleichzeitig auf dem Feld?', ['*11', '9', '7'], 'Zehn Feldspieler und ein Torwart.'),
+  spo(Kl, 'Wie viele Ringe hat das Symbol der Olympischen Spiele?', ['*5', '4', '6'], 'Die fünf Ringe stehen für die fünf Erdteile, die sich verbinden.'),
+  spo(Kl, 'Alle wie viele Jahre finden die Olympischen Sommerspiele normalerweise statt?', ['*Alle 4 Jahre', 'Jedes Jahr', 'Alle 2 Jahre'], 'Die Winterspiele liegen jeweils zwei Jahre versetzt dazwischen.'),
+  spo(Kl, 'Wie viele Punkte gibt ein Wurf im Basketball von hinter der Dreierlinie?', ['*3', '2', '1'], 'Normale Korbwürfe zählen 2 Punkte, Freiwürfe 1 Punkt.'),
+  spo(P, 'Wie lang ist ein Marathonlauf?', ['*42,195 km', '21,1 km', '50 km'], '21,1 km ist ein Halbmarathon.'),
+  spo(P, 'Welches berühmte Tennisturnier wird auf Rasen gespielt?', ['*Wimbledon', 'French Open', 'US Open'], 'Wimbledon in London ist das älteste Tennisturnier der Welt. Die French Open spielt man auf Sand.'),
+  // ---------- Mathe & Alltag ----------
+  mat(Kl, 'Wie viele Sekunden hat eine Stunde?', ['*3 600', '600', '360'], '60 Minuten · 60 Sekunden = 3 600 Sekunden.'),
+  mat(B, 'Wie viele Minuten hat ein Tag?', ['*1 440', '1 000', '2 400'], '24 Stunden · 60 Minuten = 1 440 Minuten.'),
+  mat(Kl, 'Welche Zahl bedeutet das römische Zahlzeichen X?', ['*10', '5', '100'], 'I = 1, V = 5, X = 10, L = 50, C = 100, D = 500, M = 1 000.'),
+  mat(B, 'Welche Zahl bedeutet das römische Zahlzeichen M?', ['*1 000', '100', '500'], 'M kommt vom lateinischen „mille“ für tausend.'),
+  mat(Kl, 'Wie viel Grad hat ein rechter Winkel?', ['*90°', '180°', '45°'], 'Zwei rechte Winkel ergeben zusammen eine gerade Linie (180°).'),
+  mat(Kl, 'Wie viele Ecken hat ein Sechseck?', ['*6', '8', '5'], 'Bienenwaben bestehen aus lauter Sechsecken.'),
+  mat(B, 'Mit welchen Ziffern beginnt die Kreiszahl π (Pi)?', ['*3,14', '2,71', '1,41'], 'π ist das Verhältnis von Umfang zu Durchmesser eines Kreises. 2,71 ist die Eulersche Zahl e, 1,41 die Wurzel aus 2.'),
+  mat(P, 'Welche dieser Zahlen ist eine Primzahl?', ['*29', '21', '27'], 'Eine Primzahl ist nur durch 1 und sich selbst teilbar. 21 = 3 · 7 und 27 = 3 · 9.'),
+  mat(Kl, 'Wie viel Gramm sind ein Kilogramm?', ['*1 000 g', '100 g', '10 000 g'], '„Kilo“ bedeutet tausend – wie bei Kilometer.'),
+  // ---------- Gesellschaft ----------
+  pol(Kl, 'Welche Farben hat die deutsche Flagge – von oben nach unten?', ['*Schwarz, Rot, Gold', 'Rot, Weiß, Rot', 'Schwarz, Gold, Rot'], 'Schwarz-Rot-Gold steht seit 1949 auf der Flagge der Bundesrepublik.'),
+  pol(Kl, 'Mit welcher Währung bezahlt man in den USA?', ['*US-Dollar', 'Euro', 'Pfund'], 'In Nice City bezahlst du natürlich auch mit Dollar.'),
+  pol(B, 'In welcher Stadt tagt der Deutsche Bundestag?', ['*Berlin', 'Bonn', 'Frankfurt am Main'], 'Seit 1999 tagt er im Reichstagsgebäude in Berlin. Vorher war Bonn der Sitz.'),
+  pol(P, 'Mit welchem Satz beginnt Artikel 1 des Grundgesetzes?', ['*Die Würde des Menschen ist unantastbar.', 'Alle Staatsgewalt geht vom Volke aus.', 'Die Freiheit der Person ist unverletzlich.'], 'Artikel 1 steht bewusst am Anfang: Der Staat ist für die Menschen da. „Alle Staatsgewalt geht vom Volke aus“ steht in Artikel 20.'),
+  pol(P, 'Wie viele Staaten gehören zur Europäischen Union (Stand 2026)?', ['*27', '28', '25'], 'Seit dem Austritt Großbritanniens im Jahr 2020 sind es 27 Mitgliedstaaten.'),
+];
